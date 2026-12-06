@@ -1,0 +1,1 @@
+export const SCOPE = "atproto repo:xyz.statusphere.status";
