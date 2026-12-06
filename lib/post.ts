@@ -3,19 +3,20 @@ import { getDb } from "@/lib/db";
 import { canWrite } from "@/lib/permissions";
 import { quoteForStatus, type Quote } from "@/lib/quotes";
 
-// Posts "Hey Bluesky, here's how I'm feeling: 🔥" to the user's Bluesky feed
-// when they change their status, optionally with a ZenQuotes quote that fits
-// the emoji's theme.
+// Builds and creates the Bluesky post for a status change. The user chooses
+// what goes in it: the line "Hey Bluesky, here's how I'm feeling: 🔥", a
+// ZenQuotes quote picked to match the emoji, or both.
 
 const MAX_POST_GRAPHEMES = 300;
 const ATTRIBUTION = "Quote via ZenQuotes";
 const ATTRIBUTION_LINK_TEXT = "ZenQuotes";
 const ATTRIBUTION_URL = "https://zenquotes.io/";
 
+// The user's last choices, used as the defaults next time.
 export type PostSettings = { postStatus: boolean; includeQuote: boolean };
 
 export type PostResult =
-  | { ok: true; uri: string; quote: Quote | null }
+  | { ok: true; uri: string }
   | { ok: false; reason: "no-permission" | "failed" };
 
 export async function getPostSettings(did: string): Promise<PostSettings> {
@@ -51,8 +52,8 @@ function intro(emoji: string): string {
   return `Hey Bluesky, here's how I'm feeling: ${emoji}`;
 }
 
-function withQuote(emoji: string, quote: Quote): string {
-  return `${intro(emoji)}\n\n“${quote.text}” — ${quote.author}\n\n${ATTRIBUTION}`;
+function quoteLines(quote: Quote): string {
+  return `“${quote.text}” — ${quote.author}\n\n${ATTRIBUTION}`;
 }
 
 type Facet = {
@@ -71,28 +72,39 @@ function linkFacet(text: string, linkText: string, uri: string): Facet {
   };
 }
 
-export async function buildPost(emoji: string, includeQuote: boolean) {
-  // Prefer a quote whose theme fits the emoji (see lib/emoji-themes.ts).
-  const found = includeQuote
-    ? await quoteForStatus(emoji, (q) => graphemeCount(withQuote(emoji, q)) <= MAX_POST_GRAPHEMES)
-    : null;
-  const quote = found?.quote ?? null;
-  if (!quote) return { text: intro(emoji), facets: [] as Facet[], quote: null };
-  const text = withQuote(emoji, quote);
-  return { text, facets: [linkFacet(text, ATTRIBUTION_LINK_TEXT, ATTRIBUTION_URL)], quote };
+export type PostContent = { text: string; facets: Facet[] };
+
+// The post's text, or null when there's nothing to post.
+export function buildPost(
+  emoji: string,
+  includeIntro: boolean,
+  quote: Quote | null,
+): PostContent | null {
+  const parts = [includeIntro ? intro(emoji) : null, quote ? quoteLines(quote) : null];
+  const text = parts.filter(Boolean).join("\n\n");
+  if (!text) return null;
+  const facets = quote ? [linkFacet(text, ATTRIBUTION_LINK_TEXT, ATTRIBUTION_URL)] : [];
+  return { text, facets };
 }
 
-// Call after the user sets a status. Does nothing unless they turned it on.
-export async function postStatusIfEnabled(
+// A quote matching the emoji's theme (see lib/emoji-themes.ts) that fits in a
+// post alongside the intro line. `exclude` skips the quote shown last, for
+// "try another quote".
+export function pickQuote(emoji: string, exclude?: Quote | null) {
+  return quoteForStatus(
+    emoji,
+    (q) =>
+      q.text !== exclude?.text &&
+      graphemeCount(`${intro(emoji)}\n\n${quoteLines(q)}`) <= MAX_POST_GRAPHEMES,
+  );
+}
+
+export async function createPost(
   session: OAuthSession,
   did: string,
-  emoji: string,
-): Promise<PostResult | null> {
-  const settings = await getPostSettings(did);
-  if (!settings.postStatus) return null;
+  { text, facets }: PostContent,
+): Promise<PostResult> {
   if (!(await canPost(session))) return { ok: false, reason: "no-permission" };
-
-  const { text, facets, quote } = await buildPost(emoji, settings.includeQuote);
   const record = {
     $type: "app.bsky.feed.post",
     text,
@@ -110,5 +122,5 @@ export async function postStatusIfEnabled(
     console.warn(`Posting status for ${did} failed:`, res.status, body);
     return { ok: false, reason: res.status === 403 ? "no-permission" : "failed" };
   }
-  return { ok: true, uri: body.uri, quote };
+  return { ok: true, uri: body.uri };
 }

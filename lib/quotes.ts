@@ -81,6 +81,17 @@ export function startQuoteRefresh() {
   setInterval(() => void refresh(), REFRESH_MS).unref();
 }
 
+// The stored quote with this text, if any. Used to check a quote sent back by
+// the browser after a preview, so only real ZenQuotes quotes get posted.
+export async function findStoredQuote(text: string): Promise<Quote | null> {
+  const row = await getDb()
+    .selectFrom("quote")
+    .select(["text", "author"])
+    .where("text", "=", text)
+    .executeTakeFirst();
+  return row ?? null;
+}
+
 async function storedQuotes(): Promise<Quote[]> {
   return getDb().selectFrom("quote").select(["text", "author"]).execute();
 }

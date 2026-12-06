@@ -1,12 +1,10 @@
 import { getSession } from "@/lib/auth/session";
 import { LoginForm } from "@/components/LoginForm";
 import { LogoutButton } from "@/components/LogoutButton";
-import { StatusPicker } from "@/components/StatusPicker";
+import { StatusComposer } from "@/components/StatusComposer";
 import { getAccountStatus } from "@/lib/db/queries";
 import { getProfileSync } from "@/lib/profile";
-import { ProfileSyncToggle } from "@/components/ProfileSyncToggle";
 import { getPostSettings } from "@/lib/post";
-import { PostSettings } from "@/components/PostSettings";
 
 export default async function Home({
   searchParams,
@@ -40,14 +38,14 @@ export default async function Home({
                 </p>
                 <LogoutButton />
               </div>
-              <StatusPicker currentStatus={accountStatus?.status} />
-              <ProfileSyncToggle
-                initialEnabled={profileSync?.enabled ?? false}
-                currentStatus={accountStatus?.status}
-              />
-              <PostSettings
-                initialPostStatus={postSettings?.postStatus ?? false}
-                initialIncludeQuote={postSettings?.includeQuote ?? false}
+              <StatusComposer
+                did={session.did}
+                currentStatus={accountStatus?.status ?? null}
+                defaults={{
+                  showInName: profileSync?.enabled ?? false,
+                  postStatus: postSettings?.postStatus ?? false,
+                  includeQuote: postSettings?.includeQuote ?? false,
+                }}
               />
             </div>
           ) : (

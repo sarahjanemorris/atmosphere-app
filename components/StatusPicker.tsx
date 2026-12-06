@@ -1,65 +1,34 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-
-const EMOJIS = ["👍", "👎", "💙", "🔥", "😆", "😢", "🤔", "😴", "🎉", "🤩", "😭", "🥳", "😤", "💀", "✨", "👀", "🙏", "📚", "💻", "🍕", "🌴"];
+export const EMOJIS = ["👍", "👎", "💙", "🔥", "😆", "😢", "🤔", "😴", "🎉", "🤩", "😭", "🥳", "😤", "💀", "✨", "👀", "🙏", "📚", "💻", "🍕", "🌴"];
 
 interface StatusPickerProps {
-  currentStatus?: string | null;
+  selected: string | null;
+  disabled?: boolean;
+  onSelect: (emoji: string) => void;
 }
 
-export function StatusPicker({ currentStatus }: StatusPickerProps) {
-  const router = useRouter();
-  const [selected, setSelected] = useState<string | null>(currentStatus ?? null);
-  const [loading, setLoading] = useState(false);
-
-  async function handleSelect(emoji: string) {
-    setLoading(true);
-    setSelected(emoji);
-
-    try {
-      const res = await fetch("/api/status", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: emoji }),
-      });
-
-      if (!res.ok) {
-        throw new Error("Failed to update status");
-      }
-
-      router.refresh();
-    } catch (err) {
-      console.error("Failed to update status:", err);
-      setSelected(currentStatus ?? null);
-    } finally {
-      setLoading(false);
-    }
-  }
-
+// The emoji grid. Picking one only selects it; StatusComposer shows a preview
+// and sets the status once the user confirms.
+export function StatusPicker({ selected, disabled, onSelect }: StatusPickerProps) {
   return (
-    <div>
-      <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-3">
-        Set your status
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {EMOJIS.map((emoji) => (
-          <button
-            key={emoji}
-            onClick={() => handleSelect(emoji)}
-            disabled={loading}
-            className={`text-2xl p-2 rounded-lg transition-all
-              ${selected === emoji
-                ? "bg-blue-100 dark:bg-blue-900 ring-2 ring-blue-500"
-                : "hover:bg-zinc-100 dark:hover:bg-zinc-800"
-              }
-              disabled:opacity-50 disabled:cursor-not-allowed`}
-          >
-            {emoji}
-          </button>
-        ))}
-      </div>
+    <div className="flex flex-wrap gap-2">
+      {EMOJIS.map((emoji) => (
+        <button
+          key={emoji}
+          onClick={() => onSelect(emoji)}
+          disabled={disabled}
+          aria-pressed={selected === emoji}
+          className={`text-2xl p-2 rounded-lg transition-all
+            ${selected === emoji
+              ? "bg-blue-100 dark:bg-blue-900 ring-2 ring-blue-500"
+              : "hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            }
+            disabled:opacity-50 disabled:cursor-not-allowed`}
+        >
+          {emoji}
+        </button>
+      ))}
     </div>
   );
 }

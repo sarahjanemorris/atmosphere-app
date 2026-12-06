@@ -58,26 +58,58 @@ async function xrpc(session: OAuthSession, method: string, init?: RequestInit) {
   return { ok: res.ok, status: res.status, body };
 }
 
-// Rewrites the display name to show `emoji` (or no emoji, when null).
-async function writeName(
+export type NamePlan =
+  | { ok: true; current: string; next: string; record: Record<string, unknown>; cid?: string }
+  | { ok: false; reason: "no-permission" | "no-display-name" | "failed" };
+
+// Works out what the display name becomes: with `emoji` when `show` is on,
+// without the app's emoji when it's off. Null when there's nothing to change.
+export async function planName(
   session: OAuthSession,
   did: string,
-  lastEmoji: string | null,
-  emoji: string | null,
-): Promise<ProfileResult> {
+  show: boolean,
+  emoji: string,
+): Promise<NamePlan | null> {
+  const sync = await getProfileSync(did);
+  if (!show && !sync.emoji) return null; // name doesn't carry our emoji
+  if (!(await hasProfilePermission(session))) return { ok: false, reason: "no-permission" };
+
   const params = new URLSearchParams({
     repo: did,
     collection: "app.bsky.actor.profile",
     rkey: "self",
   });
   const current = await xrpc(session, `com.atproto.repo.getRecord?${params}`);
-  const record = current.ok ? current.body.value : null;
+  if (!current.ok && current.status !== 400) return { ok: false, reason: "failed" };
+  const record = current.ok ? current.body.value : {};
   const name: string = typeof record?.displayName === "string" ? record.displayName : "";
-  const base = baseName(name, lastEmoji);
-  if (!base) return { ok: false, reason: "no-display-name" };
+  const base = baseName(name, sync.emoji);
+  if (!base) return show ? { ok: false, reason: "no-display-name" } : null;
 
-  const displayName = nameWithStatus(base, emoji);
-  if (displayName !== name) {
+  return {
+    ok: true,
+    current: name,
+    next: nameWithStatus(base, show ? emoji : null),
+    record,
+    cid: current.body.cid,
+  };
+}
+
+// Applies planName's result and remembers the choice for next time.
+export async function updateName(
+  session: OAuthSession,
+  did: string,
+  show: boolean,
+  emoji: string,
+): Promise<ProfileResult | null> {
+  const plan = await planName(session, did, show, emoji);
+  if (!plan) {
+    await saveProfileSync(did, show, null);
+    return null;
+  }
+  if (!plan.ok) return plan;
+
+  if (plan.next !== plan.current) {
     // Keep every other profile field (avatar, banner, bio) as it is.
     // swapRecord makes the write fail rather than overwrite a profile edited
     // in the meantime.
@@ -88,8 +120,8 @@ async function writeName(
         repo: did,
         collection: "app.bsky.actor.profile",
         rkey: "self",
-        record: { ...record, displayName },
-        swapRecord: current.body.cid,
+        record: { ...plan.record, displayName: plan.next },
+        swapRecord: plan.cid,
       }),
     });
     if (!put.ok) {
@@ -97,35 +129,6 @@ async function writeName(
       return { ok: false, reason: put.status === 403 ? "no-permission" : "failed" };
     }
   }
-  return { ok: true, displayName };
-}
-
-// Call after the user sets a status. Does nothing unless they turned it on.
-export async function syncStatusToProfile(
-  session: OAuthSession,
-  did: string,
-  emoji: string,
-): Promise<ProfileResult | null> {
-  const sync = await getProfileSync(did);
-  if (!sync.enabled) return null;
-  if (!(await hasProfilePermission(session))) return { ok: false, reason: "no-permission" };
-  const result = await writeName(session, did, sync.emoji, emoji);
-  if (result.ok) await saveProfileSync(did, true, emoji);
-  return result;
-}
-
-// Turns the feature on (showing `currentEmoji` right away) or off (removing
-// the emoji from the name).
-export async function setProfileSync(
-  session: OAuthSession,
-  did: string,
-  enabled: boolean,
-  currentEmoji: string | null,
-): Promise<ProfileResult> {
-  if (!(await hasProfilePermission(session))) return { ok: false, reason: "no-permission" };
-  const sync = await getProfileSync(did);
-  const emoji = enabled ? currentEmoji : null;
-  const result = await writeName(session, did, sync.emoji, emoji);
-  if (result.ok) await saveProfileSync(did, enabled, emoji);
-  return result;
+  await saveProfileSync(did, show, show ? emoji : null);
+  return { ok: true, displayName: plan.next };
 }
