@@ -2,9 +2,11 @@ import { getSession } from "@/lib/auth/session";
 import { LoginForm } from "@/components/LoginForm";
 import { LogoutButton } from "@/components/LogoutButton";
 import { StatusPicker } from "@/components/StatusPicker";
+import { getAccountStatus } from "@/lib/db/queries";
 
 export default async function Home() {
   const session = await getSession();
+  const accountStatus = session ? await getAccountStatus(session.did) : null;
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-zinc-950">
@@ -27,7 +29,7 @@ export default async function Home() {
                 </p>
                 <LogoutButton />
               </div>
-              <StatusPicker />
+              <StatusPicker currentStatus={accountStatus?.status} />
             </div>
           ) : (
             <LoginForm />
