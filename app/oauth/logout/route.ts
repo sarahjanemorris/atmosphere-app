@@ -9,5 +9,7 @@ export async function POST(request: NextRequest) {
     await client.revoke(session.did).catch(() => {});
   }
   await clearSession();
-  return NextResponse.redirect(new URL("/", request.url), { status: 303 });
+  // Relative redirect: keeps the browser on the address it used (127.0.0.1),
+  // where the session cookie lives. request.url can say "localhost" in dev.
+  return new NextResponse(null, { status: 303, headers: { Location: "/" } });
 }
