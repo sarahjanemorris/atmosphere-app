@@ -1,8 +1,37 @@
 {
-	"dependencies": {
-		"@atproto/common-web": "^0.5.21",
-		"@atproto/lex": "^0.8.1",
-		"@atproto/syntax": "^0.8.0",
-		"@atproto/tap": "^0.4.27"
-	}
+  "name": "atmosphere-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lex:build": "lex build --pretty --clear --import-ext \"\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@atproto/common-web": "^0.5.21",
+    "@atproto/lex": "^0.8.1",
+    "@atproto/oauth-client-node": "^0.5.24",
+    "@atproto/syntax": "^0.8.0",
+    "@atproto/tap": "^0.4.27",
+    "better-sqlite3": "^13.2.0",
+    "iron-session": "^9.1.1",
+    "kysely": "^0.29.9",
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "better-sqlite3"
+    ]
+  }
 }
