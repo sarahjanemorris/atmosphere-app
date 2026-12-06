@@ -3,6 +3,7 @@ import { Client, type DatetimeString } from "@atproto/lex";
 import { getSession } from "@/lib/auth/session";
 import { getOAuthClient } from "@/lib/auth/client";
 import * as xyz from "@/src/lexicons/xyz";
+import { syncStatusToProfile } from "@/lib/profile";
 
 export async function POST(request: NextRequest) {
   const session = await getSession();
@@ -26,8 +27,18 @@ export async function POST(request: NextRequest) {
     createdAt,
   });
 
+  // If the user turned it on, also show the emoji in their Bluesky name.
+  // The status is saved either way.
+  const profile = await syncStatusToProfile(oauthSession, session.did, status).catch(
+    (err) => {
+      console.warn("Updating Bluesky name failed:", err);
+      return { ok: false as const, reason: "failed" as const };
+    },
+  );
+
   return NextResponse.json({
     success: true,
     uri: res.uri,
+    profile,
   });
 }

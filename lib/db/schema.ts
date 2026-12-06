@@ -3,6 +3,7 @@ export interface DatabaseSchema {
   auth_session: AuthSessionTable;
   account: AccountTable;
   status: StatusTable;
+  profile_sync: ProfileSyncTable;
 }
 
 // OAuth state kept between the sign-in redirect and the callback.
@@ -30,4 +31,10 @@ export interface StatusTable {
   createdAt: string;
   indexedAt: string;
   current: 0 | 1;
+}
+
+export interface ProfileSyncTable {
+  did: string;
+  enabled: 0 | 1;
+  emoji: string | null;
 }

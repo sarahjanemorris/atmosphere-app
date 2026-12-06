@@ -3,6 +3,8 @@ import { LoginForm } from "@/components/LoginForm";
 import { LogoutButton } from "@/components/LogoutButton";
 import { StatusPicker } from "@/components/StatusPicker";
 import { getAccountStatus } from "@/lib/db/queries";
+import { getProfileSync } from "@/lib/profile";
+import { ProfileSyncToggle } from "@/components/ProfileSyncToggle";
 
 export default async function Home({
   searchParams,
@@ -12,6 +14,7 @@ export default async function Home({
   const { error, handle } = await searchParams;
   const session = await getSession();
   const accountStatus = session ? await getAccountStatus(session.did) : null;
+  const profileSync = session ? await getProfileSync(session.did) : null;
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-zinc-950">
@@ -35,6 +38,10 @@ export default async function Home({
                 <LogoutButton />
               </div>
               <StatusPicker currentStatus={accountStatus?.status} />
+              <ProfileSyncToggle
+                initialEnabled={profileSync?.enabled ?? false}
+                currentStatus={accountStatus?.status}
+              />
             </div>
           ) : (
             <LoginForm error={error} handle={handle} />

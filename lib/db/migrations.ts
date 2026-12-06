@@ -52,6 +52,21 @@ export const migrations: Record<string, Migration> = {
       await db.schema.dropTable("account").execute();
     },
   },
+  "003": {
+    async up(db: Kysely<unknown>) {
+      // Whether to show the status in the user's Bluesky display name, and
+      // which emoji the app last added there (so it can be replaced).
+      await db.schema
+        .createTable("profile_sync")
+        .addColumn("did", "text", (col) => col.primaryKey())
+        .addColumn("enabled", "integer", (col) => col.notNull().defaultTo(0))
+        .addColumn("emoji", "text")
+        .execute();
+    },
+    async down(db: Kysely<unknown>) {
+      await db.schema.dropTable("profile_sync").execute();
+    },
+  },
 };
 
 export async function migrateToLatest(db: Kysely<any>): Promise<void> {
