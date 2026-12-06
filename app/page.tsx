@@ -4,7 +4,12 @@ import { LogoutButton } from "@/components/LogoutButton";
 import { StatusPicker } from "@/components/StatusPicker";
 import { getAccountStatus } from "@/lib/db/queries";
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string; handle?: string }>;
+}) {
+  const { error, handle } = await searchParams;
   const session = await getSession();
   const accountStatus = session ? await getAccountStatus(session.did) : null;
 
@@ -32,7 +37,7 @@ export default async function Home() {
               <StatusPicker currentStatus={accountStatus?.status} />
             </div>
           ) : (
-            <LoginForm />
+            <LoginForm error={error} handle={handle} />
           )}
         </div>
       </main>

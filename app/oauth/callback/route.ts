@@ -1,21 +1,34 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { getOAuthClient } from "@/lib/auth/client";
+import { redirectHome } from "@/lib/auth/redirect";
 import { setSession } from "@/lib/auth/session";
 import { getTap } from "@/lib/tap";
 
 export async function GET(request: NextRequest) {
-  const client = await getOAuthClient();
-  const { session } = await client.callback(request.nextUrl.searchParams);
-  await setSession(session.did);
+  const params = request.nextUrl.searchParams;
+
+  // The user pressed cancel on their sign-in page.
+  if (params.get("error") === "access_denied") {
+    return redirectHome("cancelled");
+  }
+
+  let did: string;
+  try {
+    const client = await getOAuthClient();
+    const { session } = await client.callback(params);
+    did = session.did;
+  } catch (err) {
+    console.warn("Sign-in callback failed:", err);
+    return redirectHome("signin");
+  }
+  await setSession(did);
 
   // Ask Tap to follow this account so its statuses reach the webhook. Adding
   // an account Tap already follows is harmless. If Tap is down, still sign in.
   try {
-    await getTap().addRepos([session.did]);
+    await getTap().addRepos([did]);
   } catch (err) {
-    console.warn(`Could not ask Tap to follow ${session.did}:`, err);
+    console.warn(`Could not ask Tap to follow ${did}:`, err);
   }
-  // Relative redirect: keeps the browser on the address it used (127.0.0.1),
-  // where the session cookie lives. request.url can say "localhost" in dev.
-  return new NextResponse(null, { status: 303, headers: { Location: "/" } });
+  return redirectHome();
 }
