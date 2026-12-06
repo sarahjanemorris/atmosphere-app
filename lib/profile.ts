@@ -1,6 +1,7 @@
 import type { OAuthSession } from "@atproto/oauth-client-node";
 import { getDb } from "@/lib/db";
 import { canWrite } from "@/lib/permissions";
+import { EMOJIS } from "@/lib/emojis";
 
 // Adds the user's status emoji to the end of their Bluesky display name, e.g.
 // "Sarah Morris" -> "Sarah Morris 🔥", replacing the emoji the app added last.
@@ -37,12 +38,24 @@ function graphemes(text: string): string[] {
   return Array.from(new Intl.Segmenter().segment(text), (s) => s.segment);
 }
 
-// The name without the emoji the app added last time.
+// Emoji the app may have added, ignoring the invisible "show as emoji"
+// character (U+FE0F) that some apps add after an emoji.
+const plain = (s: string) => s.replace(/\uFE0F/g, "");
+const STATUS_EMOJIS = new Set(EMOJIS.map(plain));
+
+// The name without the status emoji at its end: the one this app added last
+// time, plus any of the status emojis left there, e.g. by a copy of the app
+// with its own database (running locally and on Railway), or by an older
+// bug. "Sarah Morris 🔥 😴" becomes "Sarah Morris".
 export function baseName(name: string, lastEmoji: string | null): string {
-  if (lastEmoji && name.endsWith(lastEmoji)) {
-    return name.slice(0, -lastEmoji.length).trimEnd();
+  const parts = graphemes(name.trimEnd());
+  while (parts.length > 1) {
+    const last = plain(parts[parts.length - 1]);
+    if (!STATUS_EMOJIS.has(last) && last !== plain(lastEmoji ?? "")) break;
+    parts.pop();
+    while (parts.length && /^\s+$/.test(parts[parts.length - 1])) parts.pop();
   }
-  return name.trimEnd();
+  return parts.join("").trimEnd();
 }
 
 export function nameWithStatus(base: string, emoji: string | null): string {
@@ -63,7 +76,8 @@ export type NamePlan =
   | { ok: false; reason: "no-permission" | "no-display-name" | "failed" };
 
 // Works out what the display name becomes: with `emoji` when `show` is on,
-// without the app's emoji when it's off. Null when there's nothing to change.
+// without any status emoji at the end when it's off. Null when there's
+// nothing to change.
 export async function planName(
   session: OAuthSession,
   did: string,
@@ -71,8 +85,10 @@ export async function planName(
   emoji: string,
 ): Promise<NamePlan | null> {
   const sync = await getProfileSync(did);
-  if (!show && !sync.emoji) return null; // name doesn't carry our emoji
-  if (!(await hasProfilePermission(session))) return { ok: false, reason: "no-permission" };
+  if (!(await hasProfilePermission(session))) {
+    // Without permission there's nothing to do when the emoji isn't wanted.
+    return show || sync.emoji ? { ok: false, reason: "no-permission" } : null;
+  }
 
   const params = new URLSearchParams({
     repo: did,
@@ -85,6 +101,7 @@ export async function planName(
   const name: string = typeof record?.displayName === "string" ? record.displayName : "";
   const base = baseName(name, sync.emoji);
   if (!base) return show ? { ok: false, reason: "no-display-name" } : null;
+  if (!show && base === name) return null; // no status emoji to remove
 
   return {
     ok: true,

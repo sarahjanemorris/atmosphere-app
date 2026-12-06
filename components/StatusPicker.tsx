@@ -1,6 +1,6 @@
 "use client";
 
-export const EMOJIS = ["👍", "👎", "💙", "🔥", "😆", "😢", "🤔", "😴", "🎉", "🤩", "😭", "🥳", "😤", "💀", "✨", "👀", "🙏", "📚", "💻", "🍕", "🌴"];
+import { EMOJIS } from "@/lib/emojis";
 
 interface StatusPickerProps {
   selected: string | null;
