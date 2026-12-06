@@ -17,6 +17,9 @@ importers:
       '@atproto/oauth-client-node':
         specifier: ^0.5.24
         version: 0.5.24
+      '@atproto/oauth-scopes':
+        specifier: ^0.6.0
+        version: 0.6.0
       '@atproto/syntax':
         specifier: ^0.8.0
         version: 0.8.0
@@ -199,6 +202,10 @@ packages:
 
   '@atproto/oauth-resolver@0.0.7':
     resolution: {integrity: sha512-YO/UAtG5+HZUuweZ/1gCzK06SzXa1K71NLIcoqVZUsTq8bWP626kWKSWu4NNg4KvWQ4hYy7yD8PswmtEI8XR/Q==}
+    engines: {node: '>=22'}
+
+  '@atproto/oauth-scopes@0.6.0':
+    resolution: {integrity: sha512-U8g/hqWYcmalQSl0ZEsr0PGxl6H7fIim4pEs9MqTBe0kyJlUvcU6XBtB0TnmWqtU6v258685NBbMzI2fai6QiA==}
     engines: {node: '>=22'}
 
   '@atproto/oauth-types@0.9.0':
@@ -1425,6 +1432,11 @@ snapshots:
       '@atproto/did': 0.5.7
       '@atproto/oauth-types': 0.9.0
       zod: 3.25.76
+
+  '@atproto/oauth-scopes@0.6.0':
+    dependencies:
+      '@atproto/did': 0.5.7
+      '@atproto/syntax': 0.8.0
 
   '@atproto/oauth-types@0.9.0':
     dependencies:

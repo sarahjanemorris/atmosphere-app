@@ -4,6 +4,7 @@ export interface DatabaseSchema {
   account: AccountTable;
   status: StatusTable;
   profile_sync: ProfileSyncTable;
+  post_settings: PostSettingsTable;
 }
 
 // OAuth state kept between the sign-in redirect and the callback.
@@ -37,4 +38,10 @@ export interface ProfileSyncTable {
   did: string;
   enabled: 0 | 1;
   emoji: string | null;
+}
+
+export interface PostSettingsTable {
+  did: string;
+  postStatus: 0 | 1;
+  includeQuote: 0 | 1;
 }

@@ -1,10 +1,10 @@
 import type { OAuthSession } from "@atproto/oauth-client-node";
 import { getDb } from "@/lib/db";
+import { canWrite } from "@/lib/permissions";
 
 // Adds the user's status emoji to the end of their Bluesky display name, e.g.
 // "Sarah Morris" -> "Sarah Morris 🔥", replacing the emoji the app added last.
 
-const PROFILE_SCOPE = "repo:app.bsky.actor.profile";
 const MAX_NAME_GRAPHEMES = 64;
 
 export type ProfileResult =
@@ -30,8 +30,7 @@ async function saveProfileSync(did: string, enabled: boolean, emoji: string | nu
 }
 
 export async function hasProfilePermission(session: OAuthSession): Promise<boolean> {
-  const { scope } = await session.getTokenInfo();
-  return scope.split(" ").includes(PROFILE_SCOPE);
+  return canWrite(session, "app.bsky.actor.profile", "update");
 }
 
 function graphemes(text: string): string[] {

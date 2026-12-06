@@ -67,6 +67,20 @@ export const migrations: Record<string, Migration> = {
       await db.schema.dropTable("profile_sync").execute();
     },
   },
+  "004": {
+    async up(db: Kysely<unknown>) {
+      // Whether to post status changes to Bluesky, and whether to add a quote.
+      await db.schema
+        .createTable("post_settings")
+        .addColumn("did", "text", (col) => col.primaryKey())
+        .addColumn("postStatus", "integer", (col) => col.notNull().defaultTo(0))
+        .addColumn("includeQuote", "integer", (col) => col.notNull().defaultTo(0))
+        .execute();
+    },
+    async down(db: Kysely<unknown>) {
+      await db.schema.dropTable("post_settings").execute();
+    },
+  },
 };
 
 export async function migrateToLatest(db: Kysely<any>): Promise<void> {

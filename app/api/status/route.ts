@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth/session";
 import { getOAuthClient } from "@/lib/auth/client";
 import * as xyz from "@/src/lexicons/xyz";
 import { syncStatusToProfile } from "@/lib/profile";
+import { postStatusIfEnabled } from "@/lib/post";
 
 export async function POST(request: NextRequest) {
   const session = await getSession();
@@ -36,9 +37,16 @@ export async function POST(request: NextRequest) {
     },
   );
 
+  // If the user turned it on, also post the change to their Bluesky feed.
+  const post = await postStatusIfEnabled(oauthSession, session.did, status).catch((err) => {
+    console.warn("Posting status to Bluesky failed:", err);
+    return { ok: false as const, reason: "failed" as const };
+  });
+
   return NextResponse.json({
     success: true,
     uri: res.uri,
     profile,
+    post,
   });
 }

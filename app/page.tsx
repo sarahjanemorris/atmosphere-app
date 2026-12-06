@@ -5,6 +5,8 @@ import { StatusPicker } from "@/components/StatusPicker";
 import { getAccountStatus } from "@/lib/db/queries";
 import { getProfileSync } from "@/lib/profile";
 import { ProfileSyncToggle } from "@/components/ProfileSyncToggle";
+import { getPostSettings } from "@/lib/post";
+import { PostSettings } from "@/components/PostSettings";
 
 export default async function Home({
   searchParams,
@@ -15,6 +17,7 @@ export default async function Home({
   const session = await getSession();
   const accountStatus = session ? await getAccountStatus(session.did) : null;
   const profileSync = session ? await getProfileSync(session.did) : null;
+  const postSettings = session ? await getPostSettings(session.did) : null;
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-zinc-950">
@@ -41,6 +44,10 @@ export default async function Home({
               <ProfileSyncToggle
                 initialEnabled={profileSync?.enabled ?? false}
                 currentStatus={accountStatus?.status}
+              />
+              <PostSettings
+                initialPostStatus={postSettings?.postStatus ?? false}
+                initialIncludeQuote={postSettings?.includeQuote ?? false}
               />
             </div>
           ) : (
