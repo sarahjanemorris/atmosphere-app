@@ -1,20 +1,39 @@
 # atmosphere-app
-Building out a social app on Atmosphere 
+
+A status app on the AT Protocol, built by following the
+[Statusphere tutorial](https://atproto.com/guides/statusphere-tutorial). Sign in
+with a Bluesky (or other AT Protocol) account and set an emoji status. The status
+is saved to your own account, and the app collects everyone's statuses through
+[Tap](https://github.com/bluesky-social/indigo/tree/main/cmd/tap).
+
+Live: https://atmosphere-app-production.up.railway.app
 
 ## Running locally
+
+You need Node.js 22, pnpm and Go. The app and Tap each run in their own
+terminal.
+
+**Terminal 1, the app:**
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-Then open http://127.0.0.1:3000 (use `127.0.0.1`, not `localhost`, so the
-sign-in redirect lands on the same site as your cookie) and sign in with your
-Bluesky or other AT Protocol handle.
+**Terminal 2, Tap** (install once, then run):
 
-Locally the app runs as an OAuth "loopback" client, so it needs no setup. For a
-deployed site, set the variables in `.env.example`: `PUBLIC_URL` and
-`COOKIE_SECRET`.
+```bash
+go install github.com/bluesky-social/indigo/cmd/tap@latest
+~/go/bin/tap run --webhook-url=http://localhost:3000/api/webhook --collection-filters=xyz.statusphere.status
+```
+
+Then open http://127.0.0.1:3000 and sign in. Use `127.0.0.1`, not
+`localhost`: the sign-in redirect returns to `127.0.0.1`, and the session cookie
+only works on the address it was set on. Signing in also tells Tap to follow your
+account, so your statuses show up in the app.
+
+Locally the app is an OAuth "loopback" client and needs no configuration. The
+variables in `.env.example` are for a deployed site.
 
 After changing anything in `lexicons/`, regenerate the TypeScript with
 `pnpm lex:build`.
