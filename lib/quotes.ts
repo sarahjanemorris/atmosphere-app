@@ -1,20 +1,22 @@
-// Random quotes from ZenQuotes (https://zenquotes.io/). The free API allows 5
+import { getDb } from "@/lib/db";
+import { matchesTheme } from "@/lib/emoji-themes";
+
+// Quotes from ZenQuotes (https://zenquotes.io/). The free API allows 5
 // requests per 30 seconds per server and asks apps to fetch a batch and reuse
-// it, so we keep 50 quotes and refresh them hourly. Free use requires a link
-// back to https://zenquotes.io/, which lib/post.ts adds to every post with a
-// quote.
-//
-// ZenQuotes can be slow to answer, so quotes are fetched in the background
-// (from instrumentation.ts at startup, then hourly) and posting uses whatever
-// is cached. Only when nothing is cached yet does a post wait for a fetch.
+// it. We fetch a batch of 50 at startup and hourly, in the background, and
+// add it to a collection in the database (newest 1,000 kept), so there are
+// enough quotes to find one that fits the status emoji. Free use requires a
+// link back to https://zenquotes.io/, which lib/post.ts adds to every post
+// with a quote.
 
 export type Quote = { text: string; author: string };
 
 const QUOTES_URL = "https://zenquotes.io/api/quotes";
 const REFRESH_MS = 60 * 60 * 1000;
 const TIMEOUT_MS = 10_000;
+const MAX_STORED = 1000;
 
-let cache: { quotes: Quote[]; fetchedAt: number } | null = null;
+let lastFetchedAt = 0;
 let inFlight: Promise<void> | null = null;
 
 function parseQuotes(data: unknown): Quote[] {
@@ -28,7 +30,24 @@ function parseQuotes(data: unknown): Quote[] {
   );
 }
 
-// Fetches a fresh batch. Never throws; on failure the old batch is kept.
+async function saveQuotes(quotes: Quote[]) {
+  const db = getDb();
+  const addedAt = new Date().toISOString();
+  await db
+    .insertInto("quote")
+    .values(quotes.map((q) => ({ ...q, addedAt })))
+    .onConflict((oc) => oc.column("text").doNothing())
+    .execute();
+  // Keep only the newest MAX_STORED quotes.
+  await db
+    .deleteFrom("quote")
+    .where("text", "not in", (qb) =>
+      qb.selectFrom("quote").select("text").orderBy("addedAt", "desc").limit(MAX_STORED),
+    )
+    .execute();
+}
+
+// Fetches a fresh batch. Never throws; on failure the stored quotes remain.
 function refresh(): Promise<void> {
   inFlight ??= (async () => {
     const started = Date.now();
@@ -44,14 +63,11 @@ function refresh(): Promise<void> {
         const first = Array.isArray(data) ? data[0]?.q : undefined;
         throw new Error(`no usable quotes in response${first ? `: "${first}"` : ""}`);
       }
-      cache = { quotes, fetchedAt: Date.now() };
+      await saveQuotes(quotes);
+      lastFetchedAt = Date.now();
     } catch (err) {
       const seconds = ((Date.now() - started) / 1000).toFixed(1);
-      console.warn(
-        `Fetching quotes from ZenQuotes failed after ${seconds}s` +
-          (cache ? " (still using the previous batch):" : ":"),
-        err,
-      );
+      console.warn(`Fetching quotes from ZenQuotes failed after ${seconds}s:`, err);
     } finally {
       inFlight = null;
     }
@@ -65,14 +81,31 @@ export function startQuoteRefresh() {
   setInterval(() => void refresh(), REFRESH_MS).unref();
 }
 
-// A random quote for which `fits` returns true, or null if none is available.
-export async function randomQuote(fits: (q: Quote) => boolean): Promise<Quote | null> {
-  if (!cache) {
-    await refresh();
-  } else if (Date.now() - cache.fetchedAt > REFRESH_MS) {
-    void refresh(); // stale: refresh in the background, use the old batch now
+async function storedQuotes(): Promise<Quote[]> {
+  return getDb().selectFrom("quote").select(["text", "author"]).execute();
+}
+
+function pick<T>(items: T[]): T | null {
+  return items.length ? items[Math.floor(Math.random() * items.length)] : null;
+}
+
+// A quote that fits both `fits` (e.g. post length) and the emoji's theme, or
+// any quote that fits if none matches the theme, or null if there are none.
+export async function quoteForStatus(
+  emoji: string,
+  fits: (q: Quote) => boolean,
+): Promise<{ quote: Quote; themed: boolean } | null> {
+  let quotes = await storedQuotes();
+  if (!quotes.length) {
+    await refresh(); // nothing stored yet: wait for the first batch
+    quotes = await storedQuotes();
+  } else if (Date.now() - lastFetchedAt > REFRESH_MS) {
+    void refresh(); // refresh in the background, use what's stored now
   }
-  const candidates = (cache?.quotes ?? []).filter(fits);
-  if (!candidates.length) return null;
-  return candidates[Math.floor(Math.random() * candidates.length)];
+
+  const usable = quotes.filter(fits);
+  const themed = pick(usable.filter((q) => matchesTheme(emoji, q.text)));
+  if (themed) return { quote: themed, themed: true };
+  const any = pick(usable);
+  return any ? { quote: any, themed: false } : null;
 }

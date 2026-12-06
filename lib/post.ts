@@ -1,10 +1,11 @@
 import type { OAuthSession } from "@atproto/oauth-client-node";
 import { getDb } from "@/lib/db";
 import { canWrite } from "@/lib/permissions";
-import { randomQuote, type Quote } from "@/lib/quotes";
+import { quoteForStatus, type Quote } from "@/lib/quotes";
 
 // Posts "Hey Bluesky, here's how I'm feeling: 🔥" to the user's Bluesky feed
-// when they change their status, optionally with a random ZenQuotes quote.
+// when they change their status, optionally with a ZenQuotes quote that fits
+// the emoji's theme.
 
 const MAX_POST_GRAPHEMES = 300;
 const ATTRIBUTION = "Quote via ZenQuotes";
@@ -71,9 +72,11 @@ function linkFacet(text: string, linkText: string, uri: string): Facet {
 }
 
 export async function buildPost(emoji: string, includeQuote: boolean) {
-  const quote = includeQuote
-    ? await randomQuote((q) => graphemeCount(withQuote(emoji, q)) <= MAX_POST_GRAPHEMES)
+  // Prefer a quote whose theme fits the emoji (see lib/emoji-themes.ts).
+  const found = includeQuote
+    ? await quoteForStatus(emoji, (q) => graphemeCount(withQuote(emoji, q)) <= MAX_POST_GRAPHEMES)
     : null;
+  const quote = found?.quote ?? null;
   if (!quote) return { text: intro(emoji), facets: [] as Facet[], quote: null };
   const text = withQuote(emoji, quote);
   return { text, facets: [linkFacet(text, ATTRIBUTION_LINK_TEXT, ATTRIBUTION_URL)], quote };

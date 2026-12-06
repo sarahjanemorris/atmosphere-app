@@ -5,6 +5,7 @@ export interface DatabaseSchema {
   status: StatusTable;
   profile_sync: ProfileSyncTable;
   post_settings: PostSettingsTable;
+  quote: QuoteTable;
 }
 
 // OAuth state kept between the sign-in redirect and the callback.
@@ -44,4 +45,10 @@ export interface PostSettingsTable {
   did: string;
   postStatus: 0 | 1;
   includeQuote: 0 | 1;
+}
+
+export interface QuoteTable {
+  text: string;
+  author: string;
+  addedAt: string;
 }

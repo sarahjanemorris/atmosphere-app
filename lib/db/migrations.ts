@@ -81,6 +81,21 @@ export const migrations: Record<string, Migration> = {
       await db.schema.dropTable("post_settings").execute();
     },
   },
+  "005": {
+    async up(db: Kysely<unknown>) {
+      // Quotes collected from ZenQuotes, so themed matching has more to pick
+      // from than one batch. See lib/quotes.ts.
+      await db.schema
+        .createTable("quote")
+        .addColumn("text", "text", (col) => col.primaryKey())
+        .addColumn("author", "text", (col) => col.notNull())
+        .addColumn("addedAt", "text", (col) => col.notNull())
+        .execute();
+    },
+    async down(db: Kysely<unknown>) {
+      await db.schema.dropTable("quote").execute();
+    },
+  },
 };
 
 export async function migrateToLatest(db: Kysely<any>): Promise<void> {
