@@ -1,9 +1,7 @@
-import Database from "better-sqlite3";
-import { Kysely, SqliteDialect } from "kysely";
+import type { Kysely } from "kysely";
 import { Migrator, type Migration } from "kysely/migration";
-import type { DatabaseSchema } from "@/src/db/schema";
 
-const migrations: Record<string, Migration> = {
+export const migrations: Record<string, Migration> = {
   "001": {
     async up(db: Kysely<unknown>) {
       await db.schema
@@ -56,29 +54,11 @@ const migrations: Record<string, Migration> = {
   },
 };
 
-async function createDb(): Promise<Kysely<DatabaseSchema>> {
-  const db = new Kysely<DatabaseSchema>({
-    dialect: new SqliteDialect({
-      database: new Database(process.env.DATABASE_PATH ?? "app.db"),
-    }),
-  });
-
+export async function migrateToLatest(db: Kysely<any>): Promise<void> {
   const migrator = new Migrator({
     db,
     provider: { getMigrations: async () => migrations },
   });
   const { error } = await migrator.migrateToLatest();
   if (error) throw error;
-
-  return db;
-}
-
-// Reuse one connection across hot reloads in development.
-const globalForDb = globalThis as unknown as {
-  dbPromise?: Promise<Kysely<DatabaseSchema>>;
-};
-
-export function getDb(): Promise<Kysely<DatabaseSchema>> {
-  globalForDb.dbPromise ??= createDb();
-  return globalForDb.dbPromise;
 }

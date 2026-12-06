@@ -39,7 +39,7 @@ function clientMetadata(): OAuthClientMetadataInput {
 }
 
 async function createClient(): Promise<NodeOAuthClient> {
-  const db = await getDb();
+  const db = getDb();
 
   const stateStore: NodeSavedStateStore = {
     async get(key) {
