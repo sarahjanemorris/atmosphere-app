@@ -139,18 +139,24 @@ export function StatusComposer({ did, currentStatus, defaults }: StatusComposerP
   }
 
   const busy = saving;
+  const posting = postStatus || includeQuote;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-3">
-          {currentStatus ? <>Your status: {currentStatus} · pick a new one</> : "Set your status"}
-        </p>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="retro-kicker">Pick your mood</p>
+          {currentStatus && (
+            <p className="text-sm font-semibold text-ink-soft">
+              Now: <span className="text-xl align-middle">{currentStatus}</span>
+            </p>
+          )}
+        </div>
         <StatusPicker selected={emoji} disabled={busy} onSelect={select} />
       </div>
 
       {results.length > 0 && !emoji && (
-        <div className="rounded-lg bg-zinc-100 dark:bg-zinc-800 p-3 text-sm text-zinc-700 dark:text-zinc-300 space-y-1">
+        <div className="goo-stat space-y-1 text-sm font-medium" role="status">
           {results.map((line, i) => (
             <p key={i}>{line}</p>
           ))}
@@ -158,9 +164,9 @@ export function StatusComposer({ did, currentStatus, defaults }: StatusComposerP
       )}
 
       {emoji && (
-        <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800 space-y-4">
+        <div className="space-y-5 border-t-2 border-dashed border-ink/15 pt-5">
           <fieldset className="space-y-2" disabled={busy}>
-            <legend className="text-sm text-zinc-500 dark:text-zinc-400 mb-2">
+            <legend className="mb-2 text-sm font-bold uppercase tracking-[0.18em] text-pink-600">
               Also share {emoji} on Bluesky
             </legend>
             <Checkbox checked={showInName} onChange={setShowInName}>
@@ -174,11 +180,18 @@ export function StatusComposer({ did, currentStatus, defaults }: StatusComposerP
             </Checkbox>
           </fieldset>
 
-          <div className={`space-y-3 ${previewing ? "opacity-60" : ""}`} aria-busy={previewing}>
-            <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Preview</p>
-            <PreviewItem label="Statusphere status">{emoji}</PreviewItem>
+          <div
+            className={`goo-stat space-y-4 transition-opacity ${previewing ? "opacity-60" : ""}`}
+            aria-busy={previewing}
+          >
+            <p className="text-xs font-bold uppercase tracking-[0.24em] text-fuchsia-700">
+              👀 Preview
+            </p>
+            <PreviewItem label="Statusphere status">
+              <span className="text-2xl">{emoji}</span>
+            </PreviewItem>
             <NamePreviewItem name={preview?.name ?? null} />
-            {(postStatus || includeQuote) && (
+            {posting && (
               <PostPreviewItem
                 post={preview?.post ?? null}
                 loading={previewing && !preview?.post}
@@ -188,19 +201,15 @@ export function StatusComposer({ did, currentStatus, defaults }: StatusComposerP
             )}
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-3">
             <button
               onClick={confirm}
               disabled={busy || previewing}
-              className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="goo-btn goo-btn-pink flex-1"
             >
-              {saving ? "Saving…" : confirmLabel(postStatus || includeQuote)}
+              {saving ? "Saving…" : posting ? "Set status + post ⭐" : "Set status ⭐"}
             </button>
-            <button
-              onClick={cancel}
-              disabled={busy}
-              className="rounded-lg px-4 py-2 text-sm text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-50"
-            >
+            <button onClick={cancel} disabled={busy} className="goo-btn goo-btn-white">
               Cancel
             </button>
           </div>
@@ -208,10 +217,6 @@ export function StatusComposer({ did, currentStatus, defaults }: StatusComposerP
       )}
     </div>
   );
-}
-
-function confirmLabel(posting: boolean) {
-  return posting ? "Set status and post" : "Set status";
 }
 
 function Checkbox({
@@ -224,12 +229,12 @@ function Checkbox({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
+    <label className="flex cursor-pointer items-center gap-3 font-medium">
       <input
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4 accent-blue-600"
+        className="h-5 w-5 cursor-pointer accent-pink-500"
       />
       {children}
     </label>
@@ -238,11 +243,15 @@ function Checkbox({
 
 function PreviewItem({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="text-sm">
-      <p className="text-xs uppercase tracking-wide text-zinc-400 dark:text-zinc-500">{label}</p>
-      <div className="text-zinc-800 dark:text-zinc-200">{children}</div>
+    <div>
+      <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-pink-600">{label}</p>
+      <div className="mt-0.5 font-semibold">{children}</div>
     </div>
   );
+}
+
+function Warning({ children }: { children: React.ReactNode }) {
+  return <p className="text-sm font-medium text-orange-700">{children}</p>;
 }
 
 function NamePreviewItem({ name }: { name: NamePreview }) {
@@ -250,9 +259,7 @@ function NamePreviewItem({ name }: { name: NamePreview }) {
   if (!name.ok) {
     return (
       <PreviewItem label="Bluesky name">
-        <span className="text-amber-700 dark:text-amber-400">
-          {NAME_PROBLEMS[name.reason] ?? NAME_PROBLEMS.failed}
-        </span>
+        <Warning>{NAME_PROBLEMS[name.reason] ?? NAME_PROBLEMS.failed}</Warning>
       </PreviewItem>
     );
   }
@@ -262,7 +269,7 @@ function NamePreviewItem({ name }: { name: NamePreview }) {
         <>“{name.next}” (no change)</>
       ) : (
         <>
-          <span className="text-zinc-400 line-through">{name.current}</span> → {name.next}
+          <span className="text-ink-soft/70 line-through">{name.current}</span> → {name.next}
         </>
       )}
     </PreviewItem>
@@ -285,30 +292,20 @@ function PostPreviewItem({
   }
   return (
     <PreviewItem label="Bluesky post">
-      {!post.canPost && (
-        <p className="text-amber-700 dark:text-amber-400">{POST_PROBLEMS["no-permission"]}</p>
-      )}
-      {post.noQuote && (
-        <p className="text-amber-700 dark:text-amber-400">
-          No quote available right now, so the post won’t include one.
-        </p>
-      )}
+      {!post.canPost && <Warning>{POST_PROBLEMS["no-permission"]}</Warning>}
+      {post.noQuote && <Warning>No quote available right now, so the post won’t include one.</Warning>}
       {post.text ? (
-        <div className="mt-1 rounded-lg border border-zinc-200 dark:border-zinc-700 p-3 whitespace-pre-wrap">
+        <div className="mt-1 whitespace-pre-wrap rounded-2xl border-2 border-ink bg-white p-4 font-normal shadow-[4px_4px_0_var(--color-ink)]">
           <PostText text={post.text} linked={!!post.quote} />
         </div>
       ) : (
-        <p className="text-zinc-500">Nothing will be posted.</p>
+        <p className="font-normal text-ink-soft">Nothing will be posted.</p>
       )}
       {post.quote && (
-        <div className="mt-1 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-          <span>{post.themed ? "Picked to match your mood" : "No matching quote yet, so this one is random"}</span>
-          <button
-            onClick={onAnotherQuote}
-            disabled={anotherDisabled}
-            className="underline hover:text-zinc-700 dark:hover:text-zinc-200 disabled:opacity-50"
-          >
-            Try another quote
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-ink-soft">
+          <span>{post.themed ? "✨ Picked to match your mood" : "No matching quote yet, so this one is random"}</span>
+          <button onClick={onAnotherQuote} disabled={anotherDisabled} className="pill">
+            🔀 Try another quote
           </button>
         </div>
       )}
@@ -323,7 +320,7 @@ function PostText({ text, linked }: { text: string; linked: boolean }) {
   return (
     <>
       {text.slice(0, at)}
-      <a href="https://zenquotes.io/" target="_blank" rel="noreferrer" className="text-blue-600 underline">
+      <a href="https://zenquotes.io/" target="_blank" rel="noreferrer" className="font-semibold text-pink-600 underline">
         ZenQuotes
       </a>
       {text.slice(at + "ZenQuotes".length)}

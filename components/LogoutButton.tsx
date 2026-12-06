@@ -2,10 +2,7 @@
 export function LogoutButton() {
   return (
     <form action="/oauth/logout" method="post">
-      <button
-        type="submit"
-        className="text-sm text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors"
-      >
+      <button type="submit" className="pill normal-case tracking-normal">
         Sign out
       </button>
     </form>

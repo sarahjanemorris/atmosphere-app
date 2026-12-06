@@ -18,26 +18,22 @@ export default async function Home({
   const postSettings = session ? await getPostSettings(session.did) : null;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-zinc-950">
-      <main className="w-full max-w-md mx-auto p-8">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
-            Statusphere
-          </h1>
-          <p className="text-zinc-600 dark:text-zinc-400">
-            Set your status on the Atmosphere
+    <div className="flex min-h-screen flex-col">
+      <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10 sm:py-16">
+        <header className="mb-8 text-center">
+          <h1 className="goo-headline text-5xl leading-tight sm:text-6xl">Statusphere</h1>
+          <p className="mt-2 text-lg font-medium text-ink-soft">
+            Set your status on the Atmosphere ✨
           </p>
-        </div>
+        </header>
 
-        <div className="bg-white dark:bg-zinc-900 rounded-lg border border-zinc-200 dark:border-zinc-800 p-6">
-          {session ? (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between mb-4">
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                  Signed in
-                </p>
-                <LogoutButton />
-              </div>
+        <section className="retro-window">
+          <div className="retro-window-bar">
+            <span>{session ? "Your status" : "Sign in"}</span>
+            {session ? <LogoutButton /> : <span>Bluesky</span>}
+          </div>
+          <div className="p-5 sm:p-6">
+            {session ? (
               <StatusComposer
                 did={session.did}
                 currentStatus={accountStatus?.status ?? null}
@@ -47,12 +43,23 @@ export default async function Home({
                   includeQuote: postSettings?.includeQuote ?? false,
                 }}
               />
-            </div>
-          ) : (
-            <LoginForm error={error} handle={handle} />
-          )}
-        </div>
+            ) : (
+              <LoginForm error={error} handle={handle} />
+            )}
+          </div>
+        </section>
       </main>
+
+      <footer className="px-4 pb-10 text-center text-sm text-ink-soft">
+        Built with <span className="text-pink">♥</span> on the{" "}
+        <a href="https://atproto.com/" className="underline hover:text-pink">
+          AT Protocol
+        </a>{" "}
+        by{" "}
+        <a href="https://sarahjanemorr.is/" className="underline hover:text-pink">
+          SJ Morris
+        </a>
+      </footer>
     </div>
   );
 }
