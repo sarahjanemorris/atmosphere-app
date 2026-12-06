@@ -6,7 +6,8 @@ let _tap: Tap | null = null;
 
 export const getTap = (): Tap => {
   if (!_tap) {
-    _tap = new Tap(TAP_URL);
+    // Tap requires this password on every request once it is set.
+    _tap = new Tap(TAP_URL, { adminPassword: process.env.TAP_ADMIN_PASSWORD });
   }
   return _tap;
 };
