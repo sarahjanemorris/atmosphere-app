@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "resolvers": [
+    {
+      "type": "directory",
+      "path": "./lexicons",
+      "include": ["xyz.statusphere.*"]
+    }
+  ],
+  "lexicons": ["xyz.statusphere.status"],
+  "resolutions": {
+    "xyz.statusphere.status": {
+      "uri": "file://./lexicons/xyz/statusphere/status.json",
+      "cid": "bafyreihjoey2ntqotuyvauh5cxbo5yvl7njrbs3ukizgbk4jxtj7fhnrxi"
+    }
+  }
+}
