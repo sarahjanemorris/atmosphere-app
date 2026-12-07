@@ -23,8 +23,9 @@ export default async function Home({
       <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10 sm:py-16">
         <header className="mb-8 text-center">
           <h1 className="goo-headline text-5xl leading-tight sm:text-6xl">{APP_NAME}</h1>
-          <p className="mt-2 text-lg font-medium text-ink-soft">
-            Share your status on Bluesky ✨
+          <p className="mx-auto mt-3 max-w-sm text-lg font-medium leading-snug text-ink-soft">
+            Pick an emoji. Get a quote that matches your mood. Tell Bluesky how you’re{" "}
+            <em>really</em> doing.
           </p>
           <p className="mt-1 text-xs font-bold uppercase tracking-[0.2em] text-fuchsia-700">
             Powered by the{" "}
@@ -57,14 +58,63 @@ export default async function Home({
             )}
           </div>
         </section>
+
+        {!session && <HowItWorks />}
       </main>
 
-      <footer className="px-4 pb-10 text-center text-sm text-ink-soft">
-        Built with <span className="text-pink">♥</span> by{" "}
-        <a href="https://sarahjanemorr.is/" className="underline hover:text-pink">
-          SJ Morris
-        </a>
+      <footer className="mx-auto max-w-md px-4 pb-10 text-center text-sm leading-relaxed text-ink-soft">
+        <p>
+          {APP_NAME} is a tiny, joyful experiment built on the{" "}
+          <a href="https://atproto.com/" className="font-semibold underline hover:text-pink">
+            Atmosphere
+          </a>
+          , the open network behind Bluesky. Your status is saved to your own account, not ours.
+        </p>
+        <p className="mt-2">
+          Made just for fun in Brooklyn by{" "}
+          <a href="https://sarahjanemorr.is/" className="font-semibold underline hover:text-pink">
+            SJ Morris
+          </a>{" "}
+          🗽
+        </p>
       </footer>
     </div>
+  );
+}
+
+const STEPS = [
+  { emoji: "🔥", title: "Pick your mood", text: "Choose the emoji that says it best.", tilt: "-rotate-1" },
+  { emoji: "✨", title: "Get a quote to match", text: "We find a little wisdom that fits the vibe.", tilt: "rotate-1" },
+  {
+    emoji: "💙",
+    title: "Share it on Bluesky",
+    text: "Post it, wear it in your name, or both. You always see a preview first.",
+    tilt: "-rotate-[0.5deg]",
+  },
+];
+
+// Shown to signed-out visitors under the sign-in box.
+function HowItWorks() {
+  return (
+    <section className="mt-12" aria-labelledby="how-it-works">
+      <h2 id="how-it-works" className="retro-kicker">
+        How it works
+      </h2>
+      <ol className="mt-5 space-y-4">
+        {STEPS.map((step, i) => (
+          <li key={step.title} className={`goo-stat flex items-start gap-4 ${step.tilt}`}>
+            <span className="text-3xl" aria-hidden>
+              {step.emoji}
+            </span>
+            <div>
+              <p className="font-bold">
+                {i + 1}. {step.title}
+              </p>
+              <p className="text-ink-soft">{step.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
