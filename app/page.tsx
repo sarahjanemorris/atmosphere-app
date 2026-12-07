@@ -5,6 +5,7 @@ import { StatusComposer } from "@/components/StatusComposer";
 import { getAccountStatus } from "@/lib/db/queries";
 import { getProfileSync } from "@/lib/profile";
 import { getPostSettings } from "@/lib/post";
+import { APP_NAME } from "@/lib/app-name";
 
 export default async function Home({
   searchParams,
@@ -21,7 +22,7 @@ export default async function Home({
     <div className="flex min-h-screen flex-col">
       <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10 sm:py-16">
         <header className="mb-8 text-center">
-          <h1 className="goo-headline text-5xl leading-tight sm:text-6xl">Statusphere</h1>
+          <h1 className="goo-headline text-5xl leading-tight sm:text-6xl">{APP_NAME}</h1>
           <p className="mt-2 text-lg font-medium text-ink-soft">
             Set your status on the Atmosphere ✨
           </p>

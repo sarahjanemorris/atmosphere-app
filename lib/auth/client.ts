@@ -10,6 +10,7 @@ import {
 } from "@atproto/oauth-client-node";
 import { getDb } from "@/lib/db";
 import { SCOPE } from "@/src/auth/scope";
+import { APP_NAME } from "@/lib/app-name";
 
 export const CALLBACK_PATH = "/oauth/callback";
 
@@ -26,7 +27,7 @@ function clientMetadata(): OAuthClientMetadataInput {
   }
   return {
     client_id: `${publicUrl}/oauth-client-metadata.json`,
-    client_name: "Atmosphere App",
+    client_name: APP_NAME,
     client_uri: publicUrl,
     redirect_uris: [`${publicUrl}${CALLBACK_PATH}`],
     scope: SCOPE,

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { StatusPicker } from "@/components/StatusPicker";
+import { APP_NAME } from "@/lib/app-name";
 
 type Quote = { text: string; author: string };
 
@@ -187,7 +188,7 @@ export function StatusComposer({ did, currentStatus, defaults }: StatusComposerP
             <p className="text-xs font-bold uppercase tracking-[0.24em] text-fuchsia-700">
               👀 Preview
             </p>
-            <PreviewItem label="Statusphere status">
+            <PreviewItem label={`${APP_NAME} status`}>
               <span className="text-2xl">{emoji}</span>
             </PreviewItem>
             <NamePreviewItem name={preview?.name ?? null} />

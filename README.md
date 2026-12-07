@@ -1,9 +1,15 @@
-# atmosphere-app
+# Sky Mood
 
-A status app on the AT Protocol, built by following the
-[Statusphere tutorial](https://atproto.com/guides/statusphere-tutorial). Sign in
-with a Bluesky (or other AT Protocol) account and set an emoji status. The status
-is saved to your own account, and the app collects everyone's statuses through
+Share how you're feeling on Bluesky with an emoji, and a quote to match. Sign
+in with a Bluesky (or other AT Protocol) account, pick an emoji, and choose
+whether to show it in your Bluesky name, post a status update, and add a quote
+that fits the mood (quotes from [ZenQuotes](https://zenquotes.io/)). A preview
+shows exactly what will change before anything is posted.
+
+Built by starting from the
+[Statusphere tutorial](https://atproto.com/guides/statusphere-tutorial). The
+status is saved to your own account as an `xyz.statusphere.status` record, and
+the app collects everyone's statuses through
 [Tap](https://github.com/bluesky-social/indigo/tree/main/cmd/tap).
 
 Live: https://atmosphere-app-production.up.railway.app

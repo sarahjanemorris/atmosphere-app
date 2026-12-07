@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import { APP_NAME } from "@/lib/app-name";
 
 export const metadata: Metadata = {
-  title: "Statusphere",
+  title: APP_NAME,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
