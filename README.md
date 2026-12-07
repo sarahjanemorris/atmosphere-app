@@ -1,4 +1,4 @@
-# Sky Mood
+# Atmoji
 
 Share how you're feeling on Bluesky with an emoji, and a quote to match. Sign
 in with a Bluesky (or other AT Protocol) account, pick an emoji, and choose
