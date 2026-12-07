@@ -12,7 +12,7 @@ status is saved to your own account as an `xyz.statusphere.status` record, and
 the app collects everyone's statuses through
 [Tap](https://github.com/bluesky-social/indigo/tree/main/cmd/tap).
 
-Live: https://atmosphere-app-production.up.railway.app
+Live: https://atmoji.sarahjanemorr.is
 
 ## Running locally
 

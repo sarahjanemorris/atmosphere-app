@@ -6,7 +6,7 @@ export const APP_NAME = "Atmoji";
 // previews. Defaults to the live app, so posts made while testing locally
 // still link somewhere that works.
 export const APP_URL = (
-  process.env.PUBLIC_URL ?? "https://atmosphere-app-production.up.railway.app"
+  process.env.PUBLIC_URL ?? "https://atmoji.sarahjanemorr.is"
 ).replace(/\/$/, "");
 
 export const APP_TAGLINE = "Share how you're feeling on Bluesky with an emoji, and a quote to match.";
