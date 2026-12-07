@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   if (!choices) {
     return NextResponse.json({ error: "Status is required" }, { status: 400 });
   }
-  const { status, showInName, postStatus, includeQuote } = choices;
+  const { status, showInName, postStatus, includeQuote, includeLink } = choices;
 
   const client = await getOAuthClient();
   const oauthSession = await client.restore(session.did);
@@ -40,7 +40,11 @@ export async function POST(request: NextRequest) {
       themed = found?.themed ?? false;
       noQuote = !found;
     }
-    const content = buildPost(status, postStatus, includeQuote ? quote : null);
+    const content = buildPost(status, {
+      intro: postStatus,
+      quote: includeQuote ? quote : null,
+      link: includeLink,
+    });
     post = {
       canPost: await canPost(oauthSession),
       text: content?.text ?? null,

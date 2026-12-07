@@ -45,6 +45,7 @@ export interface PostSettingsTable {
   did: string;
   postStatus: 0 | 1;
   includeQuote: 0 | 1;
+  includeLink: 0 | 1;
 }
 
 export interface QuoteTable {

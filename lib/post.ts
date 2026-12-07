@@ -2,6 +2,7 @@ import type { OAuthSession } from "@atproto/oauth-client-node";
 import { getDb } from "@/lib/db";
 import { canWrite } from "@/lib/permissions";
 import { quoteForStatus, type Quote } from "@/lib/quotes";
+import { APP_NAME, APP_URL } from "@/lib/app-name";
 
 // Builds and creates the Bluesky post for a status change. The user chooses
 // what goes in it: the line "Hey Bluesky, here's how I'm feeling: 🔥", a
@@ -11,9 +12,12 @@ const MAX_POST_GRAPHEMES = 300;
 const ATTRIBUTION = "Quote via ZenQuotes";
 const ATTRIBUTION_LINK_TEXT = "ZenQuotes";
 const ATTRIBUTION_URL = "https://zenquotes.io/";
+// The call to action at the end of a post, linking to the app.
+const CTA_LINK_TEXT = `Get your ${APP_NAME}`;
+const CTA = `${CTA_LINK_TEXT} →`;
 
 // The user's last choices, used as the defaults next time.
-export type PostSettings = { postStatus: boolean; includeQuote: boolean };
+export type PostSettings = { postStatus: boolean; includeQuote: boolean; includeLink: boolean };
 
 export type PostResult =
   | { ok: true; uri: string }
@@ -25,13 +29,18 @@ export async function getPostSettings(did: string): Promise<PostSettings> {
     .selectAll()
     .where("did", "=", did)
     .executeTakeFirst();
-  return { postStatus: row?.postStatus === 1, includeQuote: row?.includeQuote === 1 };
+  return {
+    postStatus: row?.postStatus === 1,
+    includeQuote: row?.includeQuote === 1,
+    includeLink: row ? row.includeLink === 1 : true,
+  };
 }
 
 export async function savePostSettings(did: string, settings: PostSettings) {
   const values = {
     postStatus: settings.postStatus ? (1 as const) : (0 as const),
     includeQuote: settings.includeQuote ? (1 as const) : (0 as const),
+    includeLink: settings.includeLink ? (1 as const) : (0 as const),
   };
   await getDb()
     .insertInto("post_settings")
@@ -74,28 +83,35 @@ function linkFacet(text: string, linkText: string, uri: string): Facet {
 
 export type PostContent = { text: string; facets: Facet[] };
 
-// The post's text, or null when there's nothing to post.
-export function buildPost(
-  emoji: string,
-  includeIntro: boolean,
-  quote: Quote | null,
-): PostContent | null {
-  const parts = [includeIntro ? intro(emoji) : null, quote ? quoteLines(quote) : null];
-  const text = parts.filter(Boolean).join("\n\n");
-  if (!text) return null;
-  const facets = quote ? [linkFacet(text, ATTRIBUTION_LINK_TEXT, ATTRIBUTION_URL)] : [];
+export type PostParts = { intro: boolean; quote: Quote | null; link: boolean };
+
+function postText(emoji: string, { intro: withIntro, quote, link }: PostParts): string {
+  return [withIntro ? intro(emoji) : null, quote ? quoteLines(quote) : null, link ? CTA : null]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+// The post's text and links, or null when there's nothing to post. The link
+// to the app is only added to a post that has something else in it.
+export function buildPost(emoji: string, parts: PostParts): PostContent | null {
+  if (!parts.intro && !parts.quote) return null;
+  const text = postText(emoji, parts);
+  const facets: Facet[] = [];
+  if (parts.quote) facets.push(linkFacet(text, ATTRIBUTION_LINK_TEXT, ATTRIBUTION_URL));
+  if (parts.link) facets.push(linkFacet(text, CTA_LINK_TEXT, APP_URL));
   return { text, facets };
 }
 
 // A quote matching the emoji's theme (see lib/emoji-themes.ts) that fits in a
-// post alongside the intro line. `exclude` skips the quote shown last, for
-// "try another quote".
+// post alongside the intro line and the link. `exclude` skips the quote shown
+// last, for "try another quote".
 export function pickQuote(emoji: string, exclude?: Quote | null) {
   return quoteForStatus(
     emoji,
     (q) =>
       q.text !== exclude?.text &&
-      graphemeCount(`${intro(emoji)}\n\n${quoteLines(q)}`) <= MAX_POST_GRAPHEMES,
+      graphemeCount(postText(emoji, { intro: true, quote: q, link: true })) <=
+        MAX_POST_GRAPHEMES,
   );
 }
 

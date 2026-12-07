@@ -6,6 +6,7 @@ export type StatusChoices = {
   showInName: boolean; // put the emoji in their Bluesky display name
   postStatus: boolean; // post "Hey Bluesky, here's how I'm feeling: …"
   includeQuote: boolean; // post a quote that matches the emoji
+  includeLink: boolean; // end the post with a link to the app
   quote: Quote | null; // the quote shown in the preview, if any
 };
 
@@ -18,6 +19,7 @@ export function parseChoices(body: unknown): StatusChoices | null {
     showInName: b.showInName === true,
     postStatus: b.postStatus === true,
     includeQuote: b.includeQuote === true,
+    includeLink: b.includeLink !== false,
     quote:
       q && typeof q.text === "string" && typeof q.author === "string"
         ? { text: q.text, author: q.author }

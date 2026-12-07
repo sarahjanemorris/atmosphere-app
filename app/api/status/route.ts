@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   if (!choices) {
     return NextResponse.json({ error: "Status is required" }, { status: 400 });
   }
-  const { status, showInName, postStatus, includeQuote } = choices;
+  const { status, showInName, postStatus, includeQuote, includeLink } = choices;
   const did = session.did;
 
   const client = await getOAuthClient();
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
   });
 
   // Remember these choices as the defaults for next time.
-  await savePostSettings(did, { postStatus, includeQuote });
+  await savePostSettings(did, { postStatus, includeQuote, includeLink });
 
   // The status is saved either way; these extras report their own failures.
   const profile = await updateName(oauthSession, did, showInName, status).catch((err) => {
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
       quote = choices.quote ? await findStoredQuote(choices.quote.text) : null;
       quote ??= (await pickQuote(status))?.quote ?? null;
     }
-    const content = buildPost(status, postStatus, quote);
+    const content = buildPost(status, { intro: postStatus, quote, link: includeLink });
     post = content
       ? await createPost(oauthSession, did, content).catch((err) => {
           console.warn("Posting status to Bluesky failed:", err);

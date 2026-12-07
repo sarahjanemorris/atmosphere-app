@@ -1,10 +1,26 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
-import { APP_NAME } from "@/lib/app-name";
+import { APP_NAME, APP_TAGLINE, APP_URL } from "@/lib/app-name";
 
+// Title, description and image shown when someone shares the app's link on
+// Bluesky or elsewhere. The image is app/opengraph-image.tsx.
 export const metadata: Metadata = {
+  metadataBase: new URL(APP_URL),
   title: APP_NAME,
+  description: APP_TAGLINE,
+  openGraph: {
+    title: `${APP_NAME}: your mood, in the sky`,
+    description: APP_TAGLINE,
+    url: APP_URL,
+    siteName: APP_NAME,
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${APP_NAME}: your mood, in the sky`,
+    description: APP_TAGLINE,
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

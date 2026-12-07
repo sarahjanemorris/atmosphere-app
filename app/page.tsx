@@ -5,7 +5,7 @@ import { StatusComposer } from "@/components/StatusComposer";
 import { getAccountStatus } from "@/lib/db/queries";
 import { getProfileSync } from "@/lib/profile";
 import { getPostSettings } from "@/lib/post";
-import { APP_NAME } from "@/lib/app-name";
+import { APP_NAME, APP_URL } from "@/lib/app-name";
 
 export default async function Home({
   searchParams,
@@ -24,7 +24,13 @@ export default async function Home({
         <header className="mb-8 text-center">
           <h1 className="goo-headline text-5xl leading-tight sm:text-6xl">{APP_NAME}</h1>
           <p className="mt-2 text-lg font-medium text-ink-soft">
-            Set your status on the Atmosphere ✨
+            Share your status on Bluesky ✨
+          </p>
+          <p className="mt-1 text-xs font-bold uppercase tracking-[0.2em] text-fuchsia-700">
+            Powered by the{" "}
+            <a href="https://atproto.com/" className="underline hover:text-pink">
+              Atmosphere
+            </a>
           </p>
         </header>
 
@@ -42,7 +48,9 @@ export default async function Home({
                   showInName: profileSync?.enabled ?? false,
                   postStatus: postSettings?.postStatus ?? false,
                   includeQuote: postSettings?.includeQuote ?? false,
+                  includeLink: postSettings?.includeLink ?? true,
                 }}
+                appUrl={APP_URL}
               />
             ) : (
               <LoginForm error={error} handle={handle} />
@@ -52,11 +60,7 @@ export default async function Home({
       </main>
 
       <footer className="px-4 pb-10 text-center text-sm text-ink-soft">
-        Built with <span className="text-pink">♥</span> on the{" "}
-        <a href="https://atproto.com/" className="underline hover:text-pink">
-          AT Protocol
-        </a>{" "}
-        by{" "}
+        Built with <span className="text-pink">♥</span> by{" "}
         <a href="https://sarahjanemorr.is/" className="underline hover:text-pink">
           SJ Morris
         </a>

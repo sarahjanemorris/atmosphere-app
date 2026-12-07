@@ -96,6 +96,18 @@ export const migrations: Record<string, Migration> = {
       await db.schema.dropTable("quote").execute();
     },
   },
+  "006": {
+    async up(db: Kysely<unknown>) {
+      // "Add a link so friends can try the app", on unless turned off.
+      await db.schema
+        .alterTable("post_settings")
+        .addColumn("includeLink", "integer", (col) => col.notNull().defaultTo(1))
+        .execute();
+    },
+    async down(db: Kysely<unknown>) {
+      await db.schema.alterTable("post_settings").dropColumn("includeLink").execute();
+    },
+  },
 };
 
 export async function migrateToLatest(db: Kysely<any>): Promise<void> {

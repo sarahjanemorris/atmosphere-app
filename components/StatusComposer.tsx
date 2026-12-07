@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { StatusPicker } from "@/components/StatusPicker";
 import { APP_NAME } from "@/lib/app-name";
+import { ShareButton } from "@/components/ShareButton";
 
 type Quote = { text: string; author: string };
 
@@ -38,15 +39,22 @@ const POST_PROBLEMS: Record<string, string> = {
 interface StatusComposerProps {
   did: string;
   currentStatus: string | null;
-  defaults: { showInName: boolean; postStatus: boolean; includeQuote: boolean };
+  appUrl: string;
+  defaults: {
+    showInName: boolean;
+    postStatus: boolean;
+    includeQuote: boolean;
+    includeLink: boolean;
+  };
 }
 
-export function StatusComposer({ did, currentStatus, defaults }: StatusComposerProps) {
+export function StatusComposer({ did, currentStatus, appUrl, defaults }: StatusComposerProps) {
   const router = useRouter();
   const [emoji, setEmoji] = useState<string | null>(null);
   const [showInName, setShowInName] = useState(defaults.showInName);
   const [postStatus, setPostStatus] = useState(defaults.postStatus);
   const [includeQuote, setIncludeQuote] = useState(defaults.includeQuote);
+  const [includeLink, setIncludeLink] = useState(defaults.includeLink);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -55,7 +63,7 @@ export function StatusComposer({ did, currentStatus, defaults }: StatusComposerP
   const quote = useRef<Quote | null>(null);
   const [reroll, setReroll] = useState(0);
 
-  const choices = { status: emoji, showInName, postStatus, includeQuote };
+  const choices = { status: emoji, showInName, postStatus, includeQuote, includeLink };
 
   useEffect(() => {
     if (!emoji) return;
@@ -81,7 +89,7 @@ export function StatusComposer({ did, currentStatus, defaults }: StatusComposerP
       });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [emoji, showInName, postStatus, includeQuote, reroll]);
+  }, [emoji, showInName, postStatus, includeQuote, includeLink, reroll]);
 
   function select(next: string) {
     if (next !== emoji) quote.current = null; // a new mood gets a new quote
@@ -161,6 +169,9 @@ export function StatusComposer({ did, currentStatus, defaults }: StatusComposerP
           {results.map((line, i) => (
             <p key={i}>{line}</p>
           ))}
+          <div className="pt-2">
+            <ShareButton appUrl={appUrl} />
+          </div>
         </div>
       )}
 
@@ -179,6 +190,11 @@ export function StatusComposer({ did, currentStatus, defaults }: StatusComposerP
             <Checkbox checked={includeQuote} onChange={setIncludeQuote}>
               Post a quote that matches my mood
             </Checkbox>
+            <div className="pl-8">
+              <Checkbox checked={includeLink} onChange={setIncludeLink} disabled={!posting}>
+                Add a link so friends can try {APP_NAME}
+              </Checkbox>
+            </div>
           </fieldset>
 
           <div
@@ -195,6 +211,7 @@ export function StatusComposer({ did, currentStatus, defaults }: StatusComposerP
             {posting && (
               <PostPreviewItem
                 post={preview?.post ?? null}
+                appUrl={appUrl}
                 loading={previewing && !preview?.post}
                 onAnotherQuote={() => setReroll((n) => n + 1)}
                 anotherDisabled={previewing || busy}
@@ -223,17 +240,22 @@ export function StatusComposer({ did, currentStatus, defaults }: StatusComposerP
 function Checkbox({
   checked,
   onChange,
+  disabled,
   children,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
+  disabled?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex cursor-pointer items-center gap-3 font-medium">
+    <label
+      className={`flex cursor-pointer items-center gap-3 font-medium ${disabled ? "opacity-40" : ""}`}
+    >
       <input
         type="checkbox"
         checked={checked}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
         className="h-5 w-5 cursor-pointer accent-pink-500"
       />
@@ -279,11 +301,13 @@ function NamePreviewItem({ name }: { name: NamePreview }) {
 
 function PostPreviewItem({
   post,
+  appUrl,
   loading,
   onAnotherQuote,
   anotherDisabled,
 }: {
   post: PostPreview;
+  appUrl: string;
   loading: boolean;
   onAnotherQuote: () => void;
   anotherDisabled: boolean;
@@ -297,7 +321,7 @@ function PostPreviewItem({
       {post.noQuote && <Warning>No quote available right now, so the post won’t include one.</Warning>}
       {post.text ? (
         <div className="mt-1 whitespace-pre-wrap rounded-2xl border-2 border-ink bg-white p-4 font-normal shadow-[4px_4px_0_var(--color-ink)]">
-          <PostText text={post.text} linked={!!post.quote} />
+          <PostText text={post.text} appUrl={appUrl} />
         </div>
       ) : (
         <p className="font-normal text-ink-soft">Nothing will be posted.</p>
@@ -314,17 +338,25 @@ function PostPreviewItem({
   );
 }
 
-// Shows the post text, with "ZenQuotes" linked as it will be on Bluesky.
-function PostText({ text, linked }: { text: string; linked: boolean }) {
-  const at = linked ? text.lastIndexOf("ZenQuotes") : -1;
-  if (at < 0) return <>{text}</>;
-  return (
-    <>
-      {text.slice(0, at)}
-      <a href="https://zenquotes.io/" target="_blank" rel="noreferrer" className="font-semibold text-pink-600 underline">
-        ZenQuotes
-      </a>
-      {text.slice(at + "ZenQuotes".length)}
-    </>
-  );
+// Shows the post text with its links, as they will be on Bluesky.
+function PostText({ text, appUrl }: { text: string; appUrl: string }) {
+  const links = [
+    { label: "ZenQuotes", href: "https://zenquotes.io/" },
+    { label: `Get your ${APP_NAME}`, href: appUrl },
+  ];
+  const out: React.ReactNode[] = [];
+  let rest = text;
+  for (const { label, href } of links) {
+    const at = rest.lastIndexOf(label);
+    if (at < 0) continue;
+    out.push(rest.slice(0, at));
+    out.push(
+      <a key={label} href={href} target="_blank" rel="noreferrer" className="font-semibold text-pink-600 underline">
+        {label}
+      </a>,
+    );
+    rest = rest.slice(at + label.length);
+  }
+  out.push(rest);
+  return <>{out}</>;
 }
